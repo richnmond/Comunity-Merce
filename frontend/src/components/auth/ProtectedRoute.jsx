@@ -1,8 +1,10 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ROUTES } from '../../constants/routes.js';
+import ForbiddenPage from '../../pages/public/ForbiddenPage.jsx';
+import { canAccessDashboard } from '../../utils/dashboardAccess.js';
 
-export default function ProtectedRoute({ allowedRoles, children }) {
+export default function ProtectedRoute({ allowedRoles, allowedPermissions, children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -14,8 +16,8 @@ export default function ProtectedRoute({ allowedRoles, children }) {
     return <Navigate to={ROUTES.signIn} replace state={{ from: location.pathname }} />;
   }
 
-  if (allowedRoles?.length && !allowedRoles.includes(user.role)) {
-    return <Navigate to={ROUTES.home} replace />;
+  if (!canAccessDashboard(user, { allowedRoles, allowedPermissions })) {
+    return <ForbiddenPage />;
   }
 
   return children;

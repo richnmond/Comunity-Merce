@@ -9,6 +9,7 @@ import {
 export async function requestMembershipController(request, response, next) {
   try {
     const membership = await requestMembership(request.body.communityId, request.user._id);
+    response.locals.auditResourceId = membership.id;
     response.status(201).json({ success: true, data: { membership } });
   } catch (error) {
     next(error);
@@ -43,6 +44,7 @@ export async function listCommunityMembershipsController(request, response, next
 export async function decideMembershipController(request, response, next) {
   try {
     const membership = await decideMembership(request.params.id, request.body, request.user);
+    response.locals.auditResourceId = membership.id;
     response.status(200).json({ success: true, data: { membership } });
   } catch (error) {
     next(error);
@@ -52,6 +54,7 @@ export async function decideMembershipController(request, response, next) {
 export async function leaveCommunityController(request, response, next) {
   try {
     const membership = await leaveCommunity(request.params.communityId, request.user._id);
+    response.locals.auditResourceId = membership.id;
     response.status(200).json({ success: true, data: { membership } });
   } catch (error) {
     next(error);

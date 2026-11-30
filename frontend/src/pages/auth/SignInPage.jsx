@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../services/api.js';
 import { ROUTES } from '../../constants/routes.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { dashboardRouteForRole } from '../../utils/dashboardAccess.js';
 
 export default function SignInPage() {
   const navigate = useNavigate();
@@ -33,19 +34,17 @@ export default function SignInPage() {
       const response = await api.post(`/auth/${mode === 'register' ? 'register' : 'login'}`, payload);
       sessionStorage.setItem('comunity_access_token', response.data.data.accessToken);
       const { user } = response.data.data;
-      setUser(user);
+      let permissions = [];
+      try { permissions = (await api.get('/users/permissions')).data.data.permissions; } catch { /* Role checks are still backed by the user response and API authorization. */ }
+      setUser({ ...user, permissions });
       toast.success(mode === 'register' ? 'Account created.' : 'Welcome back.');
-      const dashboardByRole = {
-        super_admin: ROUTES.admin,
-        community_admin: ROUTES.admin,
-        business_owner: ROUTES.vendor,
-        vendor_staff: ROUTES.vendor,
-        delivery_agent: ROUTES.delivery,
-        customer: ROUTES.customer,
-      };
-      navigate(location.state?.from || dashboardByRole[user.role] || ROUTES.customer, { replace: true });
+      navigate(location.state?.from || dashboardRouteForRole(user.role), { replace: true });
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Unable to access your account.');
+      const message = error.response?.data?.message
+        || (!error.response
+          ? 'Cannot reach the server. Check that the API is running and try again.'
+          : 'Unable to access your account.');
+      toast.error(message);
     } finally {
       setLoading(false);
     }

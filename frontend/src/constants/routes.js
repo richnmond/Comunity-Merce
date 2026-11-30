@@ -6,4 +6,12 @@ export const ROUTES = {
   stores: '/vendor/stores',
   delivery: '/delivery',
   admin: '/admin',
+  communityAdmin: '/community-admin',
+  vendorDashboard: '/vendor/dashboard',
+  adminManagement: '/admin/management',
+  adminUsers: '/admin/users',
+  adminStores: '/admin/stores',
+  auditLogs: '/admin/audit-logs',
+  account: '/account',
+  forbidden: '/403',
 };

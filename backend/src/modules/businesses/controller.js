@@ -10,6 +10,7 @@ import {
 export async function registerBusinessController(request, response, next) {
   try {
     const business = await registerBusiness(request.body, request.user);
+    response.locals.auditResourceId = business.id;
     response.status(201).json({ success: true, data: { business } });
   } catch (error) {
     next(error);
@@ -37,6 +38,7 @@ export async function getOwnedBusinessController(request, response, next) {
 export async function updateOwnedBusinessController(request, response, next) {
   try {
     const business = await updateOwnedBusiness(request.params.id, request.body, request.user._id);
+    response.locals.auditResourceId = business.id;
     response.status(200).json({ success: true, data: { business } });
   } catch (error) {
     next(error);
@@ -61,6 +63,7 @@ export async function listApplicationsForReviewController(request, response, nex
 export async function reviewBusinessApplicationController(request, response, next) {
   try {
     const business = await reviewBusinessApplication(request.params.id, request.body, request.user);
+    response.locals.auditResourceId = business.id;
     response.status(200).json({ success: true, data: { business } });
   } catch (error) {
     next(error);

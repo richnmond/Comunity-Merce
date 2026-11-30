@@ -11,8 +11,8 @@ function slugify(value) {
     .replace(/^-+|-+$/g, '');
 }
 
-export function publicCommunity(community) {
-  const administrators = (community.administrators || []).map((administrator) => (
+export function publicCommunity(community, includeAdministrators = false) {
+  const administrators = includeAdministrators ? (community.administrators || []).map((administrator) => (
     typeof administrator === 'object'
       ? {
           id: String(administrator._id),
@@ -21,7 +21,7 @@ export function publicCommunity(community) {
           email: administrator.email,
         }
       : { id: String(administrator) }
-  ));
+  )) : [];
 
   return {
     id: String(community._id),
@@ -56,19 +56,23 @@ export async function listCommunities({ user } = {}) {
   const communities = await Community.find(filter)
     .populate('administrators', 'firstName lastName email')
     .sort({ createdAt: -1 });
-  return communities.map(publicCommunity);
+  return communities.map((community) => publicCommunity(community, ['super_admin', 'community_admin'].includes(user?.role)));
 }
 
-export async function getCommunity(id) {
+export async function getCommunity(id, user) {
   if (mongoose.connection.readyState !== 1) {
     throw Object.assign(new Error('Community service is unavailable because MongoDB is disconnected.'), { statusCode: 503 });
   }
   if (!mongoose.isValidObjectId(id)) {
     throw Object.assign(new Error('Community not found.'), { statusCode: 404 });
   }
-  const community = await Community.findById(id).populate('administrators', 'firstName lastName email');
+  const community = await Community.findById(id);
   if (!community) throw Object.assign(new Error('Community not found.'), { statusCode: 404 });
-  return publicCommunity(community);
+  const isSuperAdmin = user?.role === 'super_admin';
+  const isAssignedAdmin = user?.role === 'community_admin' && community.administrators.some((id) => String(id) === String(user._id));
+  if (!community.isActive && !isSuperAdmin && !isAssignedAdmin) throw Object.assign(new Error('Community not found.'), { statusCode: 404 });
+  if (isSuperAdmin || isAssignedAdmin) await community.populate('administrators', 'firstName lastName email');
+  return publicCommunity(community, isSuperAdmin || isAssignedAdmin);
 }
 
 export async function createCommunity(input, user) {
@@ -88,7 +92,7 @@ export async function createCommunity(input, user) {
     location: { city: input.city, state: input.state },
     createdBy: user._id,
   });
-  return publicCommunity(community);
+  return publicCommunity(community, true);
 }
 
 export async function updateCommunity(id, input, user) {
@@ -103,7 +107,7 @@ export async function updateCommunity(id, input, user) {
   await community.save();
 
   await community.populate('administrators', 'firstName lastName email');
-  return publicCommunity(community);
+  return publicCommunity(community, true);
 }
 
 export async function updateCommunityStatus(id, isActive, user) {
@@ -114,7 +118,7 @@ export async function updateCommunityStatus(id, isActive, user) {
   community.updatedBy = user._id;
   await community.save();
   await community.populate('administrators', 'firstName lastName email');
-  return publicCommunity(community);
+  return publicCommunity(community, true);
 }
 
 export async function assignCommunityAdministrator(id, userId, actor) {
@@ -154,5 +158,5 @@ export async function assignCommunityAdministrator(id, userId, actor) {
     ),
   ]);
   await community.populate('administrators', 'firstName lastName email');
-  return publicCommunity(community);
+  return publicCommunity(community, true);
 }

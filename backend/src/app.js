@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import apiRoutes from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
+import { auditRequest } from './middleware/auditRequest.js';
 
 const app = express();
 const allowedOrigins = [...new Set(
@@ -38,6 +39,7 @@ app.use('/api', rateLimit({
   standardHeaders: 'draft-8',
   legacyHeaders: false,
 }));
+app.use(auditRequest);
 app.use('/api/v1', apiRoutes);
 app.use(notFound);
 app.use(errorHandler);

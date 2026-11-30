@@ -17,6 +17,7 @@ export async function listUsersController(_request, response, next) {
 export async function updateRoleController(request, response, next) {
   try {
     const user = await updateUserRole(request.params.id, request.body.role, request.user);
+    response.locals.auditResourceId = user.id;
     response.status(200).json({ success: true, data: { user } });
   } catch (error) {
     next(error);
@@ -26,6 +27,7 @@ export async function updateRoleController(request, response, next) {
 export async function updateStatusController(request, response, next) {
   try {
     const user = await updateUserStatus(request.params.id, request.body.isActive, request.user);
+    response.locals.auditResourceId = user.id;
     response.status(200).json({ success: true, data: { user } });
   } catch (error) {
     next(error);

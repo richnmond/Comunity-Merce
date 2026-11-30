@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import app from '../src/app.js';
+import { publicCommunity } from '../src/modules/communities/service.js';
 import {
   assignAdministratorSchema,
   createCommunitySchema,
@@ -39,6 +40,15 @@ describe('community management foundation', () => {
 
   it('requires at least one community update field', () => {
     assert.equal(updateCommunitySchema.safeParse({}).success, false);
+  });
+
+  it('does not expose administrator contact details in public community profiles', () => {
+    const community = {
+      _id: '507f1f77bcf86cd799439011', name: 'Lekki Community', slug: 'lekki',
+      administrators: [{ _id: '507f1f77bcf86cd799439012', firstName: 'Ada', lastName: 'Admin', email: 'private@example.com' }],
+    };
+    assert.deepEqual(publicCommunity(community).administrators, []);
+    assert.equal(publicCommunity(community, true).administrators[0].email, 'private@example.com');
   });
 
   it('validates community status and administrator assignment', () => {

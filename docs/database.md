@@ -27,6 +27,19 @@ The connection helper distinguishes disconnected, connecting, connected, and dis
 - Business name slugs are unique per owner.
 - Applications use `pending`, `approved`, and `rejected` states, with reviewer, review time, rejection feedback, and an append-only status history. Approval promotes eligible customer accounts to `business_owner`.
 
+## Store collection
+
+- `stores` stores owner and approved-business references, public profile and globally unique slug, contact details, street/state/city/area address, logo and cover image URLs, IANA timezone, and seven daily schedules.
+- Status is `draft`, `active`, or `inactive`, independent of user account state. Public listing queries filter on `status: active`.
+- Indexes support globally unique slug enforcement, owner dashboard sorting, public status sorting, and text discovery across name, description, city, and state.
+- Image bytes are written under `backend/storage/store-images/` with random UUID filenames; only relative URLs are stored in MongoDB. Configure persistent storage or migrate this directory to object storage for multi-instance/ephemeral deployments.
+
+## Audit log collection
+
+- `auditlogs` records writes to businesses, communities, memberships, stores, and users, including the actor when authenticated, action, resource type/id, HTTP outcome, status code, timestamp, and safe route context.
+- Community IDs are attached where they can be resolved for tenant-scoped reporting. Request bodies, passwords, access tokens, refresh tokens, and credentials are not recorded.
+- Indexes support newest-first platform activity, per-resource review, actor lookup, and community dashboard activity.
+
 ## Planned domain areas
 
 - Identity and access: users, memberships, communities

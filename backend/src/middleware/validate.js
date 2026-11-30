@@ -9,7 +9,8 @@ export function validate(schema, property = 'body') {
       return next(error);
     }
 
-    request[property] = result.data;
+    if (property === 'query') request.validatedQuery = result.data;
+    else request[property] = result.data;
     return next();
   };
 }

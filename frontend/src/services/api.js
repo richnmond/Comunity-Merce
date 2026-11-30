@@ -44,6 +44,7 @@ api.interceptors.response.use(
       } catch (refreshError) {
         refreshPromise = undefined;
         sessionStorage.removeItem('comunity_access_token');
+        window.dispatchEvent(new Event('comunity:session-expired'));
         return Promise.reject(refreshError);
       }
     }

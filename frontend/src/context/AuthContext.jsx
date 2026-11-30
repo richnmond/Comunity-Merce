@@ -14,13 +14,19 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    api.get('/auth/me')
-      .then((response) => setUser(response.data.data.user))
+    Promise.all([api.get('/auth/me'), api.get('/users/permissions')])
+      .then(([userResponse, permissionsResponse]) => setUser({ ...userResponse.data.data.user, permissions: permissionsResponse.data.data.permissions }))
       .catch(() => {
         sessionStorage.removeItem('comunity_access_token');
         setUser(null);
       })
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const expireSession = () => { sessionStorage.removeItem('comunity_access_token'); setUser(null); };
+    window.addEventListener('comunity:session-expired', expireSession);
+    return () => window.removeEventListener('comunity:session-expired', expireSession);
   }, []);
 
   const value = useMemo(() => ({

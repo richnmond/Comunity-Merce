@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api.js';
@@ -8,13 +8,13 @@ const blankHours = Object.fromEntries(dayNames.map((day) => [day.toLowerCase(), 
 const blank = { name: '', slug: '', description: '', businessId: '', email: '', phone: '', street: '', state: '', city: '', area: '', postalCode: '', country: 'Nigeria', timezone: 'Africa/Lagos', hours: blankHours };
 const fields = [['name', 'Store name'], ['slug', 'Store slug'], ['email', 'Business email'], ['phone', 'Contact phone'], ['street', 'Street address'], ['state', 'State'], ['city', 'City'], ['area', 'Area / neighbourhood'], ['postalCode', 'Postal code (optional)'], ['country', 'Country']];
 const inputClass = 'mt-2 w-full rounded-xl border border-[#dfe4d8] bg-white px-4 py-3 text-sm outline-none focus:border-[#557845]';
+const resolveAssetUrl = (value) => value?.startsWith('/uploads/') ? `${(import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/api\/v1\/?$/, '')}${value}` : value;
 
 export default function StoreManagementPage() {
   const { id } = useParams(); const navigate = useNavigate(); const isNew = useLocation().pathname.endsWith('/new');
   const [stores, setStores] = useState([]); const [businesses, setBusinesses] = useState([]);
   const [form, setForm] = useState(blank); const [store, setStore] = useState(null);
   const [logo, setLogo] = useState(null); const [cover, setCover] = useState(null);
-  const [logoPreview, setLogoPreview] = useState(''); const [coverPreview, setCoverPreview] = useState('');
   const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false);
   const editing = Boolean(id);
 
@@ -22,10 +22,10 @@ export default function StoreManagementPage() {
     setLoading(true);
     try {
       const [mine, businessResult] = await Promise.all([api.get('/stores/mine'), api.get('/businesses/mine')]);
-      setStores(mine.data.data.stores); setBusinesses(businessResult.data.data.businesses.filter((business) => business.applicationStatus === 'approved'));
+      setStores(mine.data.data.stores.map((item) => ({ ...item, logo: resolveAssetUrl(item.logo), coverImage: resolveAssetUrl(item.coverImage) }))); setBusinesses(businessResult.data.data.businesses.filter((business) => business.applicationStatus === 'approved'));
       if (id) {
         const result = await api.get(`/stores/${id}`); const current = result.data.data.store; setStore(current);
-        setForm({ ...blank, ...current, businessId: current.businessId, email: current.contact.email, phone: current.contact.phone,
+        setForm({ ...blank, ...current, logo: resolveAssetUrl(current.logo), coverImage: resolveAssetUrl(current.coverImage), businessId: current.businessId, email: current.contact.email, phone: current.contact.phone,
           street: current.address.street, state: current.address.state, city: current.address.city, area: current.address.area,
           postalCode: current.address.postalCode || '', country: current.address.country || 'Nigeria', hours: current.hours });
       }
@@ -33,13 +33,6 @@ export default function StoreManagementPage() {
     finally { setLoading(false); }
   }
   useEffect(() => { reload(); }, [id]);
-  useEffect(() => {
-    const logoUrl = logo ? URL.createObjectURL(logo) : '';
-    const coverUrl = cover ? URL.createObjectURL(cover) : '';
-    setLogoPreview(logoUrl); setCoverPreview(coverUrl);
-    return () => { if (logoUrl) URL.revokeObjectURL(logoUrl); if (coverUrl) URL.revokeObjectURL(coverUrl); };
-  }, [logo, cover]);
-
   function setField(event) {
     const { name, value } = event.target;
     setForm((previous) => name === 'name' && !editing
@@ -63,11 +56,13 @@ export default function StoreManagementPage() {
       if (editing) { await api.patch(`/stores/${id}`, payload); }
       else { const created = await api.post('/stores', payload); storeId = created.data.data.store.id; }
       await uploadImage(storeId, logo, 'logo'); await uploadImage(storeId, cover, 'cover');
+      setLogo(null); setCover(null);
       toast.success(editing ? 'Store updated.' : 'Store created as a draft.'); navigate('/vendor/stores');
     } catch (error) { toast.error(error.response?.data?.message || error.message || 'Unable to save store.'); }
     finally { setSaving(false); }
   }
   async function changeStatus(target, storeId = id) {
+    if (!window.confirm(`${target === 'active' ? 'Activate' : target === 'inactive' ? 'Deactivate' : 'Return to draft'} this store?`)) return;
     try { const result = await api.patch(`/stores/${storeId}/status`, { status: target }); if (storeId === id) setStore(result.data.data.store); toast.success(`Store ${target === 'active' ? 'activated' : target === 'inactive' ? 'deactivated' : 'saved as draft'}.`); await reload(); }
     catch (error) { toast.error(error.response?.data?.message || 'Unable to update store status.'); }
   }
@@ -90,6 +85,9 @@ export default function StoreManagementPage() {
 }
 
 function StoreForm({ form, setField, setDay, businesses, logo, cover, setLogo, setCover, save, saving, editing }) {
+  const logoPreview = useMemo(() => logo ? URL.createObjectURL(logo) : '', [logo]);
+  const coverPreview = useMemo(() => cover ? URL.createObjectURL(cover) : '', [cover]);
+  useEffect(() => () => { if (logoPreview) URL.revokeObjectURL(logoPreview); if (coverPreview) URL.revokeObjectURL(coverPreview); }, [logoPreview, coverPreview]);
   return <form onSubmit={save} className="mt-7 grid gap-5 rounded-[24px] border border-[#e3e7dc] bg-white p-5 sm:grid-cols-2 sm:p-7">
     {!editing && <label className="text-sm font-semibold sm:col-span-2">Approved business profile<select className={inputClass} name="businessId" value={form.businessId} onChange={setField} required><option value="">Select a business</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.businessName}</option>)}</select></label>}
     {fields.map(([name, label]) => <label key={name} className={`text-sm font-semibold ${['street'].includes(name) ? 'sm:col-span-2' : ''}`}>{label}<input className={inputClass} name={name} value={form[name] || ''} onChange={setField} required={!['postalCode'].includes(name)} type={name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text'} readOnly={name === 'slug' && !editing} maxLength={name === 'slug' ? 140 : undefined} /></label>)}

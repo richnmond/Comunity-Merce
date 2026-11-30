@@ -3,7 +3,13 @@ export function errorHandler(error, _request, response, _next) {
   let message = error.message || 'An unexpected error occurred.';
   let details;
 
-  if (error.name === 'ZodError') {
+  if (error.type === 'entity.too.large') {
+    statusCode = 413;
+    message = 'Request body is too large.';
+  } else if (error.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Request body contains malformed JSON.';
+  } else if (error.name === 'ZodError') {
     statusCode = 400;
     message = 'Request validation failed.';
     details = error.issues?.map(({ path, message: issueMessage }) => ({

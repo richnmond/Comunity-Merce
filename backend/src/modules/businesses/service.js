@@ -211,6 +211,9 @@ export async function reviewBusinessApplication(businessId, decision, actor) {
 
   const business = await Business.findById(businessId);
   if (!business) throw Object.assign(new Error('Business application not found.'), { statusCode: 404 });
+  if (String(business.owner) === String(actor._id)) {
+    throw Object.assign(new Error('Business owners cannot review their own applications.'), { statusCode: 403 });
+  }
   if (actor.role === 'community_admin') {
     const assigned = await Community.exists({ _id: business.community, administrators: actor._id });
     if (!assigned) throw Object.assign(new Error('Business application not found.'), { statusCode: 404 });

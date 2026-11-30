@@ -1,6 +1,6 @@
 # Comunity Merce
 
-Comunity Merce is the starter monorepo for a community-based, multi-vendor marketplace focused on making it easy to discover and support nearby Nigerian businesses. This repository contains the initial web application and API foundation; marketplace workflows are intentionally not implemented yet.
+Comunity Merce is a community-based marketplace foundation for discovering nearby Nigerian businesses. Phase 1 includes authentication, community memberships, business verification, store management, and role-scoped dashboards. Product catalogs, checkout, orders, payments, and delivery workflows are not part of this phase.
 
 ## Technology
 
@@ -19,7 +19,7 @@ comunity-merce/
 └── README.md
 ```
 
-See [docs/architecture.md](./docs/architecture.md) for the module boundaries and request flow.
+See [docs/architecture.md](./docs/architecture.md) for module boundaries and [docs/phase-1-implementation.md](./docs/phase-1-implementation.md) for Phase 1 features, dashboards, environment setup, tests, and known limitations.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ This installs dependencies for both npm workspaces and the root development tool
 
 ## Environment configuration
 
-Copy `backend/.env.example` to `backend/.env` and set `MONGODB_URI` when a database is available. Set strong, unique values for both JWT secrets before implementing authentication. Copy `frontend/.env.example` to `frontend/.env` if you need to override the local API URL.
+Copy `backend/.env.example` to `backend/.env`; configure `MONGODB_URI` and distinct JWT secrets of at least 32 characters. Production startup requires both JWT secrets. Copy `frontend/.env.example` to `frontend/.env` if you need to override the local API URL.
 
 Only public `VITE_` variables belong in the frontend environment. Never put database credentials, signing keys, or other server secrets in frontend variables.
 
@@ -71,6 +71,10 @@ curl http://localhost:5000/api/v1/health
 The JSON response includes API success, a server status, the current database connection status, and a timestamp.
 
 For deployment probes, use `/api/v1/health/live` for liveness and `/api/v1/health/ready` for MongoDB readiness. Readiness returns HTTP `503` while the database is not connected.
+
+## Dashboards
+
+After signing in, users are routed by their current role: Super Admin `/admin`, Community Admin `/community-admin`, Business Owner `/vendor/dashboard`, delivery agent `/delivery`, and customer `/customer`. Super Admin management pages are linked from the dashboard; the existing business registration and store workspaces are available at `/vendor` and `/vendor/stores`.
 
 ## Validation
 

@@ -25,9 +25,29 @@ Additional probes:
 - `GET /api/v1/health/live` verifies that the HTTP server is running and does not depend on MongoDB.
 - `GET /api/v1/health/ready` returns `200` only when MongoDB is connected and `503` otherwise.
 
-## Reserved route groups
+## Store management
 
-The versioned router also reserves prefixes for stores, products, inventory, cart, orders, payments, deliveries, notifications, reviews, and admin. Workflows for these areas are still pending.
+- `GET /api/v1/stores/public?search=&state=&city=&limit=` lists active stores only; results are public and capped at 50.
+- `GET /api/v1/stores/mine` lists stores owned by the authenticated user.
+- `POST /api/v1/stores` creates a draft store. Requires `stores.manage` and an approved business profile owned by the caller. The payload includes `businessId`, `name`, globally unique `slug`, `email`, `phone`, `street`, `state`, `city`, `area`, and all seven `hours` entries. `description`, `country`, and `timezone` have defaults.
+- `GET /api/v1/stores/:id` retrieves an owned store; another user's store is returned as 404.
+- `PATCH /api/v1/stores/:id` updates supplied profile, address, contact, slug, timezone, and/or complete weekly hours fields.
+- `POST /api/v1/stores/:id/images` replaces `logo` or `cover` using `{ "kind": "logo|cover", "contentType": "image/jpeg|image/png|image/webp|image/gif", "image": "<base64 or data URL>" }`. Images are limited to 5 MB and verified against their file signature.
+- `PATCH /api/v1/stores/:id/status` accepts `{ "status": "draft|active|inactive" }`. Only the owner with store-management permission can change it.
+
+Only active stores appear in public results. Store status is separate from the owner's account status. Business owners gain `stores.manage` after business application approval; vendor staff do not receive this permission. Store image assets are served from `/uploads/stores/`.
+
+## Dashboards and platform administration
+
+- `GET /api/v1/admin/overview` — Super Admin only (`platform.dashboard`); returns database counts, recent audit events, and recent business registrations.
+- `GET /api/v1/admin/community/:communityId/overview` — assigned Community Admin only (`communities.manage`); returns scoped membership/business counts and activity.
+- `GET /api/v1/admin/business/overview` — authenticated Business Owner (`business.manage`); returns only that owner's businesses and stores.
+- `GET /api/v1/admin/stores` — Super Admin (`stores.manage`); lists platform stores and owner summaries.
+- `GET /api/v1/admin/audit-logs?page=1&limit=30&resourceType=` — Super Admin (`platform.audit_logs`); paginated audit events, with a maximum page size of 100.
+
+Administrative user management uses `GET /api/v1/users`, `PATCH /api/v1/users/:id/role`, and `PATCH /api/v1/users/:id/status`; these endpoints require Super Admin authorization. Community membership and vendor application review endpoints are documented in their sections below and always scope Community Admin actions to assigned communities.
+
+The versioned router also reserves prefixes for products, inventory, cart, orders, payments, deliveries, notifications, and reviews; those marketplace workflows remain outside this implementation phase.
 
 Unknown routes return a JSON 404 through the centralized error handler. Validation middleware reports request-shape errors with HTTP 400.
 
@@ -40,6 +60,8 @@ Unknown routes return a JSON 404 through the centralized error handler. Validati
 - `POST /api/v1/auth/logout` requires authentication and revokes the current refresh session.
 
 Access tokens are returned in the JSON response. Refresh tokens are stored only as SHA-256 hashes in MongoDB and are delivered to the browser in an HTTP-only cookie.
+
+Access and refresh JWTs use separate environment secrets and HS256. Access tokens default to 15 minutes. Production refresh cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, and scoped to `/api/v1/auth`. The browser keeps the short-lived access token in `sessionStorage`; the API reloads the user's current database role on each authenticated request.
 
 ## Roles and permissions
 

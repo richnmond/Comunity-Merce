@@ -14,7 +14,7 @@ function refreshMaxAge() {
   return Number(match[1]) * unit;
 }
 
-function cookieOptions() {
+export function cookieOptions() {
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

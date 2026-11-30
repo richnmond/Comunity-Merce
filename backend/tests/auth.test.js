@@ -40,4 +40,10 @@ describe('authentication foundation', () => {
     assert.equal(response.status, 401);
     assert.equal(response.body.success, false);
   });
+
+  it('requires authentication to revoke a refresh session', async () => {
+    const response = await request(app).post('/api/v1/auth/logout');
+    assert.equal(response.status, 401);
+    assert.equal(response.body.success, false);
+  });
 });

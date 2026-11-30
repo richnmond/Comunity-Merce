@@ -11,6 +11,9 @@ export function getAuthConfiguration() {
   if (!refreshSecret || refreshSecret.length < 32) {
     throw Object.assign(new Error('JWT_REFRESH_SECRET must contain at least 32 characters.'), { statusCode: 500 });
   }
+  if (accessSecret === refreshSecret) {
+    throw Object.assign(new Error('JWT access and refresh secrets must be different.'), { statusCode: 500 });
+  }
 
   return {
     accessSecret,
@@ -25,7 +28,7 @@ export function signAccessToken(user) {
   return jwt.sign(
     { sub: String(user._id), role: user.role },
     accessSecret,
-    { expiresIn: accessTtl, issuer: 'comunity-merce', audience: 'comunity-merce-api' },
+    { algorithm: 'HS256', expiresIn: accessTtl, issuer: 'comunity-merce', audience: 'comunity-merce-api' },
   );
 }
 
@@ -34,7 +37,7 @@ export function signRefreshToken(user) {
   return jwt.sign(
     { sub: String(user._id), tokenId: crypto.randomUUID() },
     refreshSecret,
-    { expiresIn: refreshTtl, issuer: 'comunity-merce', audience: 'comunity-merce-api' },
+    { algorithm: 'HS256', expiresIn: refreshTtl, issuer: 'comunity-merce', audience: 'comunity-merce-api' },
   );
 }
 
@@ -43,6 +46,7 @@ export function verifyRefreshToken(token) {
   return jwt.verify(token, refreshSecret, {
     issuer: 'comunity-merce',
     audience: 'comunity-merce-api',
+    algorithms: ['HS256'],
   });
 }
 

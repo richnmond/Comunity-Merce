@@ -13,6 +13,7 @@ export async function authenticate(request, _response, next) {
     const payload = jwt.verify(authorization.slice(7), accessSecret, {
       issuer: 'comunity-merce',
       audience: 'comunity-merce-api',
+      algorithms: ['HS256'],
     });
     const user = await User.findById(payload.sub).select('_id firstName lastName email role isActive');
 

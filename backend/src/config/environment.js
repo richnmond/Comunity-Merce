@@ -8,10 +8,13 @@ const environmentSchema = z.object({
   CORS_ORIGINS: z.string().trim().optional(),
   JWT_ACCESS_SECRET: z.string().trim().optional(),
   JWT_REFRESH_SECRET: z.string().trim().optional(),
-  JWT_ACCESS_TTL: z.string().trim().default('15m'),
-  JWT_REFRESH_TTL: z.string().trim().default('7d'),
+  JWT_ACCESS_TTL: z.string().trim().regex(/^[1-9]\d*[smhd]$/).default('15m'),
+  JWT_REFRESH_TTL: z.string().trim().regex(/^[1-9]\d*[smhd]$/).default('7d'),
   BOOTSTRAP_SUPER_ADMIN_EMAIL: z.email().trim().toLowerCase().optional(),
 }).superRefine((values, context) => {
+  if (values.JWT_ACCESS_SECRET && values.JWT_ACCESS_SECRET === values.JWT_REFRESH_SECRET) {
+    context.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'Must differ from JWT_ACCESS_SECRET.' });
+  }
   if (values.NODE_ENV === 'production') {
     if (!values.JWT_ACCESS_SECRET || values.JWT_ACCESS_SECRET.length < 32) {
       context.addIssue({
